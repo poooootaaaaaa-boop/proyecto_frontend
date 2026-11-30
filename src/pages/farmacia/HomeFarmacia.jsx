@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import Sidebar from "../../components/farmacia/Sidebar";
 import Topbar from "../../components/farmacia/Topbar";
-
+import { embedDashboard } from '@superset-ui/embedded-sdk';
 // Material UI Components & Icons
 import {
   Pagination,
@@ -46,6 +46,49 @@ export default function HomeFarmacia() {
   const [showModal, setShowModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [recetaSeleccionada, setRecetaSeleccionada] = useState(null);
+
+  // Dashboard integrado de Superset
+  useEffect(() => {
+
+    const cargarDashboard = async () => {
+      const mountPoint = document.getElementById('superset-container');
+
+      try {
+        await embedDashboard({
+          id: '1416d46d-1413-45e4-8f3d-3ef56b4fb602',
+          supersetDomain: 'http://localhost:8088',
+          mountPoint,
+
+          fetchGuestToken: async () => {
+            const response = await axios.get(
+              `${API_URL}/superset/guest-token`
+            );
+
+            return response.data.token;
+          },
+
+          dashboardUiConfig: {
+            hideTitle: true,
+            filters: { expanded: false },
+          },
+        });
+
+        const iframe = mountPoint.querySelector('iframe');
+        if (iframe) {
+          iframe.style.width = '100%';
+          iframe.style.height = '100%';
+          iframe.style.minHeight = '800px';
+          iframe.style.border = 'none';
+        }
+
+      } catch (error) {
+        console.error('Error al cargar Superset:', error);
+      }
+    };
+
+    cargarDashboard();
+
+  }, []);
 
   useEffect(() => {
     fetchRecetas(page);
@@ -167,15 +210,15 @@ export default function HomeFarmacia() {
   // Procesamiento de medicamentos
   const meds = recetaSeleccionada?.medicamentos
     ? recetaSeleccionada.medicamentos.split(";;").map((med) => {
-        const [nombre, presentacion, requiere_receta, stock, precio] = med.split("|");
-        return {
-          nombre,
-          presentacion,
-          requiere_receta: Number(requiere_receta),
-          stock: Number(stock),
-          precio: Number(precio),
-        };
-      })
+      const [nombre, presentacion, requiere_receta, stock, precio] = med.split("|");
+      return {
+        nombre,
+        presentacion,
+        requiere_receta: Number(requiere_receta),
+        stock: Number(stock),
+        precio: Number(precio),
+      };
+    })
     : [];
 
   const total = meds.reduce((acc, m) => acc + (m.precio || 0), 0);
@@ -309,19 +352,18 @@ export default function HomeFarmacia() {
                           {/* ESTADO */}
                           <td>
                             <span
-                              className={`status-chip ${
-                                receta.estado === "entregado"
-                                  ? "success"
-                                  : receta.estado === "pendiente"
+                              className={`status-chip ${receta.estado === "entregado"
+                                ? "success"
+                                : receta.estado === "pendiente"
                                   ? "warning"
                                   : "danger"
-                              }`}
+                                }`}
                             >
                               {receta.estado === "entregado"
                                 ? "Entregado"
                                 : receta.estado === "pendiente"
-                                ? "Pendiente"
-                                : "No Entregado"}
+                                  ? "Pendiente"
+                                  : "No Entregado"}
                             </span>
                           </td>
 
@@ -415,6 +457,28 @@ export default function HomeFarmacia() {
                 </div>
               </div>
             </aside>
+          </div>
+
+          {/* DASHBOARD DE SUPERSET */}
+          <div className="main-card-container superset-dashboard-card">
+            <div className="card-header-flex" style={{ marginBottom: "18px" }}>
+              <div>
+                <h3>Reportes y Analítica de Farmacia</h3>
+                <p className="card-subtext">Dashboard interactivo de inventario y dispensación en tiempo real</p>
+              </div>
+            </div>
+
+            <div
+              id="superset-container"
+              style={{
+                width: '100%',
+                minWidth: 0,
+                minHeight: '800px',
+                height: '850px',
+                overflow: 'hidden',
+                borderRadius: '12px'
+              }}
+            />
           </div>
         </div>
       </div>

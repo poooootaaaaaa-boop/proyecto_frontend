@@ -609,3 +609,27 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Dashboard Superset Embed */
+.superset-dashboard-card {
+  width: 100%;
+  margin-top: 28px;
+  margin-bottom: 25px;
+}
+
+#superset-container {
+  width: 100%;
+  min-width: 0;
+  min-height: 800px;
+  position: relative;
+  background-color: #ffffff;
+}
+
+#superset-container iframe {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 800px !important;
+  border: none !important;
+  border-radius: 12px;
+  display: block;
+}
