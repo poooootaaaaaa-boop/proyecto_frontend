@@ -202,9 +202,9 @@
   font-weight: 600;
 }
 
-.status-chip.success { background-color: #dcfce7; color: #15803d; }
-.status-chip.warning { background-color: #fef3c7; color: #b45309; }
-.status-chip.danger { background-color: #fee2e2; color: #b91c1c; }
+.status-chip.success { background-color: #dcfce7 !important; color: #15803d !important; }
+.status-chip.warning { background-color: #fef3c7 !important; color: #b45309 !important; }
+.status-chip.danger { background-color: #fee2e2 !important; color: #b91c1c !important; }
 
 .actions-cell {
   display: flex;
@@ -632,4 +632,18 @@
   border: none !important;
   border-radius: 12px;
   display: block;
+}
+
+/* Plano Arquitectónico / Croquis de Hospital */
+.hospital-map-body {
+  display: grid;
+  grid-template-columns: 1fr 230px;
+  gap: 18px;
+  align-items: stretch;
+}
+
+@media (max-width: 960px) {
+  .hospital-map-body {
+    grid-template-columns: 1fr !important;
+  }
 }
