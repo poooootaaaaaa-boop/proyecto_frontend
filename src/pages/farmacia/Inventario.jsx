@@ -249,6 +249,7 @@ const eliminarMedicamento = async () => {
 
               <div className="table-header-modern">
                 <span>Medicamento</span>
+                <span>Código interno</span>
                 <span>Total Stock</span>
                 <span>Lote / Caducidad</span>
                 <span>Status</span>
@@ -291,6 +292,8 @@ const eliminarMedicamento = async () => {
                       {med.categoria}
                     </small>
                   </div>
+
+                  <div>{med.codigo_interno || "—"}</div>
 
                   <div>
                     {med.stock} unidades

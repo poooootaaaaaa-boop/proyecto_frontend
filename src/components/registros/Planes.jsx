@@ -28,7 +28,7 @@ import { Elements, CardElement, useStripe, useElements } from "@stripe/react-str
 
 import "./planes.css";
 
-const stripePromise = loadStripe("pk_test_51R8RUF95m6kbYLsOIfvOI5g81zyuygW0ckS0PlIs8e59WLwa8Yfe4iEBlRZWSlBtDVGG9n8DXSLxAk0jipn9pqg900ljY2BTwR");
+const stripePromise = loadStripe("pk_test_51R5YrhICwYa5x4tC93cIhL15p88wzupiLoOjCGIdbj51kPFj8wMUCGKyC52k6rcP8ekaoMMlOpM7PmBHDSDBAj2H00b65A1Sh8");
 
 const cardElementOptions = {
   style: {

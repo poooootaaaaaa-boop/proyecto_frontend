@@ -58,6 +58,7 @@ export default function MedicinasCaducadas() {
               <thead>
                 <tr>
                   <th>Medicamento</th>
+                  <th>Código interno</th>
                   <th>Motivo</th>
                   <th>Cantidad</th>
                   <th>Estado</th>
@@ -99,6 +100,7 @@ export default function MedicinasCaducadas() {
                         </div>
                       </td>
 
+                      <td>{item.inventario?.medicamento?.codigo_interno || "—"}</td>
                       <td>{item.motivo}</td>
 
                       <td>
@@ -117,7 +119,7 @@ export default function MedicinasCaducadas() {
                 ) : (
                   <tr>
                     <td
-                      colSpan="4"
+                      colSpan="5"
                       className="empty-state"
                     >
                       No hay medicamentos caducados registrados

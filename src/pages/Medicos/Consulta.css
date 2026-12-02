@@ -246,6 +246,14 @@
   color: var(--text-primary);
 }
 
+.med-catalog-info {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+}
+
 .med-header-actions {
   display: flex;
   align-items: center;

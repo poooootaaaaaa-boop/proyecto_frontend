@@ -2,6 +2,7 @@ import { Routes, Route } from "react-router-dom";
 import DashboardFarmacia from "../pages/farmacia/DashboardFarmacia";
 import HomeFarmacia from "../pages/farmacia/HomeFarmacia";
 import Recetas from "../pages/farmacia/Recetas";
+import RecetasClinica from "../pages/farmacia/RecetasClinica";
 import Inventario from "../pages/farmacia/Inventario";
 import Medicamentos from "../pages/farmacia/Medicamentos";
 import AgregarMedicamento from "../pages/farmacia/AgregarMedicamento";
@@ -30,6 +31,7 @@ import ControlAlimientos from "../pages/farmacia/ControlAlimientos";
 import InsumosEstancia from "../pages/farmacia/InsumosEstancia";
 import GetionPersonal from "../pages/farmacia/GestionPersonal";
 import HistorialSesionesDoctores from "../pages/farmacia/HistorialSesionesDoctores";
+import Almacen from "../pages/farmacia/Almacen";
 
 export default function FarmaciaRoutes(){
     return(
@@ -45,7 +47,9 @@ export default function FarmaciaRoutes(){
 
             <Route path="Home" element={<HomeFarmacia />}/>
             <Route path="RecetasMedicas" element={<Recetas />}/>
+            <Route path="recetas-clinica" element={<RecetasClinica />} />
             <Route path="inventario" element={<Inventario />}/>
+            <Route path="almacen" element={<Almacen />} />
             <Route path="medicamentos" element={<Medicamentos />}/>
             <Route path="AgregarMedicamento" element={<AgregarMedicamento/>}/>
             <Route path="Distribuidores" element={<Distribuidores/>}/>

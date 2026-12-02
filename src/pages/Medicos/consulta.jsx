@@ -5,9 +5,16 @@ import dayjs from "dayjs";
 
 import Layout_Medicos from "./Layout_Medicos";
 import Mensaje from "./mensaje";
+import AlmacenModal from "../../components/AlmacenModal";
 
 // Material UI Components
-import { Autocomplete, TextField, Avatar, Switch, FormControlLabel } from "@mui/material";
+import {
+  Autocomplete,
+  TextField,
+  Avatar,
+  Switch,
+  FormControlLabel,
+} from "@mui/material";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { StaticDateTimePicker } from "@mui/x-date-pickers/StaticDateTimePicker";
@@ -24,6 +31,7 @@ import ExpandLessRoundedIcon from "@mui/icons-material/ExpandLessRounded";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import EventRepeatRoundedIcon from "@mui/icons-material/EventRepeatRounded";
+import Inventory2RoundedIcon from "@mui/icons-material/Inventory2Rounded";
 
 import "./Consulta.css";
 
@@ -47,6 +55,7 @@ function Consulta({ data, setData }) {
   const [requiereSeguimiento, setRequiereSeguimiento] = useState(false);
   const [fechaSeguimiento, setFechaSeguimiento] = useState(null);
   const [medicamentoActivo, setMedicamentoActivo] = useState(null);
+  const [mostrarAlmacen, setMostrarAlmacen] = useState(false);
 
   const usuario = JSON.parse(localStorage.getItem("usuario") || "{}");
 
@@ -91,6 +100,35 @@ function Consulta({ data, setData }) {
     ];
     setMedicamentos(nuevos);
     setMedicamentoActivo(nuevos.length - 1);
+  };
+
+  const usarDesdeAlmacen = (med) => {
+    if (!listaMedicamentos.some((item) => Number(item.id) === Number(med.id))) {
+      setListaMedicamentos((prev) => [...prev, med]);
+    }
+
+    const indiceExistente = medicamentos.findIndex(
+      (item) => Number(item.medicamento_id) === Number(med.id)
+    );
+    if (indiceExistente !== -1) {
+      setMedicamentoActivo(indiceExistente);
+      setMostrarAlmacen(false);
+      return;
+    }
+
+    const nuevos = [
+      ...medicamentos,
+      {
+        medicamento_id: med.id,
+        dosis: "",
+        frecuencia: "",
+        duracion: "",
+        instrucciones: "",
+      },
+    ];
+    setMedicamentos(nuevos);
+    setMedicamentoActivo(nuevos.length - 1);
+    setMostrarAlmacen(false);
   };
 
   const eliminarMedicamento = (index) => {
@@ -328,6 +366,15 @@ function Consulta({ data, setData }) {
                   </div>
                 </div>
 
+                <AlmacenModal
+                  open={mostrarAlmacen}
+                  onClose={() => setMostrarAlmacen(false)}
+                  onSeleccionar={usarDesdeAlmacen}
+                  medicamentosYaAgregados={medicamentos.map((item) =>
+                    Number(item.medicamento_id)
+                  )}
+                />
+
                 <div className="prescription-list">
                   {medicamentos.length === 0 && (
                     <div className="empty-meds-box">
@@ -347,10 +394,29 @@ function Consulta({ data, setData }) {
                           className="med-accordion-header"
                           onClick={() => setMedicamentoActivo(isOpen ? null : index)}
                         >
-                          <span className="med-title">
-                            {medSeleccionado
-                              ? medSeleccionado.nombre
-                              : `Medicamento #${index + 1}`}
+                          <span>
+                            <span className="med-title">
+                              {medSeleccionado
+                                ? medSeleccionado.nombre
+                                : `Medicamento #${index + 1}`}
+                            </span>
+                            {medSeleccionado &&
+                              (medSeleccionado.codigo_interno ||
+                                medSeleccionado.concentracion) && (
+                                <small className="med-catalog-info">
+                                  {[
+                                    medSeleccionado.codigo_interno,
+                                    [
+                                      medSeleccionado.concentracion,
+                                      medSeleccionado.unidad,
+                                    ]
+                                      .filter(Boolean)
+                                      .join(" "),
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                                </small>
+                              )}
                           </span>
                           <div className="med-header-actions">
                             <button
@@ -441,6 +507,15 @@ function Consulta({ data, setData }) {
                 >
                   <AddCircleOutlineRoundedIcon fontSize="small" />
                   <span>Agregar Medicamento</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn-add-medication"
+                  onClick={() => setMostrarAlmacen(true)}
+                  style={{ marginTop: "8px" }}
+                >
+                  <Inventory2RoundedIcon fontSize="small" />
+                  <span>Usar del almacén</span>
                 </button>
               </div>
 

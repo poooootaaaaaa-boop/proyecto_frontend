@@ -187,6 +187,7 @@ export default function RecetasRecibidas() {
               <Table size="medium">
                 <TableHead style={{ backgroundColor: "#f8fafc" }}>
                   <TableRow>
+                    <TableCell style={{ fontWeight: 700, color: "#475569" }}>Folio</TableCell>
                     <TableCell style={{ fontWeight: 700, color: "#475569" }}>Paciente</TableCell>
                     <TableCell style={{ fontWeight: 700, color: "#475569" }}>Medicamentos Prescritos</TableCell>
                     <TableCell style={{ fontWeight: 700, color: "#475569" }}>Hora</TableCell>
@@ -199,7 +200,7 @@ export default function RecetasRecibidas() {
                 <TableBody>
                   {recetas.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={5} align="center" style={{ padding: "3rem 1rem" }}>
+                      <TableCell colSpan={6} align="center" style={{ padding: "3rem 1rem" }}>
                         <Typography color="textSecondary" variant="body2">
                           {loading ? "Cargando recetas..." : "No hay recetas disponibles por el momento."}
                         </Typography>
@@ -208,6 +209,9 @@ export default function RecetasRecibidas() {
                   ) : (
                     recetas.map((receta) => (
                       <TableRow key={receta.id} hover style={{ transition: "background-color 0.2s" }}>
+                        <TableCell style={{ fontWeight: 600, color: "#0f172a" }}>
+                          {receta.folio || "—"}
+                        </TableCell>
                         <TableCell style={{ fontWeight: 600, color: "#0f172a" }}>
                           {receta.paciente?.usuario?.nombre || "Paciente sin nombre"}
                         </TableCell>

@@ -68,6 +68,11 @@ export default function Sidebar() {
           Recetas Médicas
         </Nav.Link>
 
+        <Nav.Link as={NavLink} to="/farmacia/recetas-clinica" style={linkStyle}>
+          <i className="bi bi-journal-medical"></i>
+          Recetas de la Clínica
+        </Nav.Link>
+
 <Nav.Link as={NavLink} to="/farmacia/prueba" style={linkStyle}>
   <i className="bi bi-arrow-left-right"></i>
   Altas y bajas
@@ -84,6 +89,11 @@ export default function Sidebar() {
         <Nav.Link as={NavLink} to="/farmacia/inventario" style={linkStyle}>
           <i className="bi bi-box-seam"></i>
           Inventario
+        </Nav.Link>
+
+        <Nav.Link as={NavLink} to="/farmacia/almacen" style={linkStyle}>
+          <i className="bi bi-box2"></i>
+          Almacén
         </Nav.Link>
         
 
