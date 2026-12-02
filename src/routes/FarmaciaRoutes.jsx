@@ -26,19 +26,20 @@ import ReporteHabitacion from "../pages/farmacia/ReporteHabitacion";
 import PruebaConsentimientoFirma from "../pages/farmacia/PruebaConsentimientoFirma";
 import GestionIngresosEgresos from "../pages/farmacia/GestionIngresosEgresos"; // nuevo: ingresos/altas/historial/reportes
 
-import DocumentoReporte  from "../pages/farmacia/DocumentoReporte";
+import DocumentoReporte from "../pages/farmacia/DocumentoReporte";
 import ControlAlimientos from "../pages/farmacia/ControlAlimientos";
 import InsumosEstancia from "../pages/farmacia/InsumosEstancia";
 import GetionPersonal from "../pages/farmacia/GestionPersonal";
 import HistorialSesionesDoctores from "../pages/farmacia/HistorialSesionesDoctores";
 import Almacen from "../pages/farmacia/Almacen";
+import DashboardSuperset from '../pages/farmacia/DashboardSuperset';
 
-export default function FarmaciaRoutes(){
-    return(
+export default function FarmaciaRoutes() {
+    return (
         <Routes>
-            <Route path="documento-control-alimentos" element={<DocumentoControlAlimento />} /> 
+            <Route path="documento-control-alimentos" element={<DocumentoControlAlimento />} />
             <Route path="reporte-habitacion" element={<ReporteHabitacion />} /> /* nuevo*/
-            <Route path="dashboard" element={<DashboardFarmacia />}/>
+            <Route path="dashboard" element={<DashboardFarmacia />} />
             <Route path="prueba" element={<Stock />} />
             <Route path="manifesto-residuo" element={<ManifestoResiduo />} /> /* nuevo*/
             <Route path="medicinas-caducadas" element={<MedicinasCaducacadas />} /> /* nuevo*/
@@ -60,11 +61,26 @@ export default function FarmaciaRoutes(){
             <Route path="agregar-consultorios" element={<AgregarConsultorios/>}/>
             <Route path="configurar-pago-doctor" element={<ConfigurarPagoDoctor/>}/>
             <Route path="asignar-doctor-consultorio" element={<AsignarDoctorConsultorio/>}/>
+            <Route path="Home" element={<HomeFarmacia />} />
+            <Route path="RecetasMedicas" element={<Recetas />} />
+            <Route path="inventario" element={<Inventario />} />
+            <Route path="medicamentos" element={<Medicamentos />} />
+            <Route path="AgregarMedicamento" element={<AgregarMedicamento />} />
+            <Route path="Distribuidores" element={<Distribuidores />} />
+            <Route path="AgregarDistribuidor" element={<AgregarDistribuidor />} />
+            <Route path="configuracion" element={<Configuracion />} />
+            <Route path="doctores" element={<Doctors />} />
+            <Route path="agregardoctor" element={<AgregarDoctor />} />
+            <Route path="agregar-consultorios" element={<AgregarConsultorios />} />
+            <Route path="configurar-pago-doctor" element={<ConfigurarPagoDoctor />} />
+            <Route path="asignar-doctor-consultorio" element={<AsignarDoctorConsultorio />} />
             <Route path="prueba-consentimiento-firma" element={<PruebaConsentimientoFirma />} />
             <Route path="documento-reporte" element={<DocumentoReporte />} />
             <Route path="control-alimentos" element={<ControlAlimientos />} />
             <Route path="gestion-personal" element={<GetionPersonal />} />
             <Route path="sesiones-doctores" element={<HistorialSesionesDoctores />} />
+            <Route path="DashboardSuperset" element={<DashboardSuperset />} />
+
         </Routes>
     );
 }

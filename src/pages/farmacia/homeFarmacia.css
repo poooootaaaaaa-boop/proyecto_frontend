@@ -202,9 +202,9 @@
   font-weight: 600;
 }
 
-.status-chip.success { background-color: #dcfce7; color: #15803d; }
-.status-chip.warning { background-color: #fef3c7; color: #b45309; }
-.status-chip.danger { background-color: #fee2e2; color: #b91c1c; }
+.status-chip.success { background-color: #dcfce7 !important; color: #15803d !important; }
+.status-chip.warning { background-color: #fef3c7 !important; color: #b45309 !important; }
+.status-chip.danger { background-color: #fee2e2 !important; color: #b91c1c !important; }
 
 .actions-cell {
   display: flex;
@@ -607,5 +607,43 @@
 @media (max-width: 900px) {
   .session-filters {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Dashboard Superset Embed */
+.superset-dashboard-card {
+  width: 100%;
+  margin-top: 28px;
+  margin-bottom: 25px;
+}
+
+#superset-container {
+  width: 100%;
+  min-width: 0;
+  min-height: 800px;
+  position: relative;
+  background-color: #ffffff;
+}
+
+#superset-container iframe {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 800px !important;
+  border: none !important;
+  border-radius: 12px;
+  display: block;
+}
+
+/* Plano Arquitectónico / Croquis de Hospital */
+.hospital-map-body {
+  display: grid;
+  grid-template-columns: 1fr 230px;
+  gap: 18px;
+  align-items: stretch;
+}
+
+@media (max-width: 960px) {
+  .hospital-map-body {
+    grid-template-columns: 1fr !important;
   }
 }
