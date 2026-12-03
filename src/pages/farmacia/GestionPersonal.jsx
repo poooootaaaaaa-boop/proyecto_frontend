@@ -6,7 +6,7 @@ import Topbar from "../../components/farmacia/Topbar";
 import { PERSONAL_URL, getClinicaId } from "../farmacia/personal/Personalutils.js";
 import TabEmpleados from "../farmacia/personal/Tabempleados.jsx";
 import TabPuestos from "../farmacia/personal/Tabpuestos";
-import TabHorarios from "../farmacia/personal/Tabhorarios";
+import TabHorarios from "../farmacia/personal/Tabhorarios.jsx";
 import TabPermisos from "../farmacia/personal/Tabpermisos";
 import TabVacaciones from "../farmacia/personal/Tabvacaciones";
 import TabHistorial from "../farmacia/personal/Tabhistorial";
