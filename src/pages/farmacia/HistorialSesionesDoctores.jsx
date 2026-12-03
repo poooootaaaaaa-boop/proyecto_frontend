@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import Sidebar from "../../components/farmacia/Sidebar";
 import Topbar from "../../components/farmacia/Topbar";
-import { Pagination, Alert } from "@mui/material";
+import { Pagination, Alert, CircularProgress } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import MedicalServicesRoundedIcon from "@mui/icons-material/MedicalServicesRounded";
 import AccessTimeRoundedIcon from "@mui/icons-material/AccessTimeRounded";
@@ -11,14 +11,147 @@ import LoginRoundedIcon from "@mui/icons-material/LoginRounded";
 import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
 import MeetingRoomRoundedIcon from "@mui/icons-material/MeetingRoomRounded";
 import DirectionsCarRoundedIcon from "@mui/icons-material/DirectionsCarRounded";
+import DirectionsBusRoundedIcon from "@mui/icons-material/DirectionsBusRounded";
 import LocalHospitalRoundedIcon from "@mui/icons-material/LocalHospitalRounded";
 import ElevatorRoundedIcon from "@mui/icons-material/ElevatorRounded";
 import NavigationRoundedIcon from "@mui/icons-material/NavigationRounded";
+import RefreshRoundedIcon from "@mui/icons-material/RefreshRounded";
+import EventNoteRoundedIcon from "@mui/icons-material/EventNoteRounded";
+import CitasHoyModal from "./CitasHoyModal";
+import CroquisHabitaciones from "./CroquisHabitaciones";
 
 import "./homeFarmacia.css";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
+/* ============================================================
+   ESTILOS DEL CROQUIS (plano de piso en tonos azules)
+   ============================================================ */
+const estilosCroquis = `
+.cq-card{
+  background:linear-gradient(160deg,#0b1f3a 0%,#12325c 100%);
+  border-radius:22px;padding:18px;border:3px solid #0a1a31;
+  box-shadow:0 14px 40px rgba(11,31,58,.28);color:#e6eefb;
+}
+.cq-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:2px 6px 14px}
+.cq-floor{display:flex;align-items:center;gap:14px}
+.cq-floor-title{font-size:30px;font-weight:900;letter-spacing:1px;color:#fff;line-height:1}
+.cq-floor-title sup{font-size:14px;font-weight:800;margin-left:2px}
+.cq-street{font-size:10px;font-weight:700;letter-spacing:2px;color:#9db6d9;text-transform:uppercase}
+.cq-compass{display:flex;flex-direction:column;align-items:center;color:#7dd3fc;font-size:10px;font-weight:800}
+
+.cq-road{background:#9fb4d1;border-radius:20px;padding:16px;position:relative}
+.cq-road::before{
+  content:"";position:absolute;inset:6px;border:2px dashed rgba(255,255,255,.9);
+  border-radius:15px;pointer-events:none;
+}
+.cq-ground{background:#d6e3f5;border-radius:12px;padding:16px;position:relative}
+
+.cq-access{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:22px;height:22px;padding:0 6px;border-radius:6px;
+  background:#0b1f3a;color:#fff;font-size:11px;font-weight:900;border:2px solid #fff;
+  box-shadow:0 2px 6px rgba(11,31,58,.35);
+}
+.cq-entry-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.cq-entry{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;color:#0b1f3a;letter-spacing:.5px}
+
+.cq-layout{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:16px}
+
+.cq-building{background:#eef4fc;border:2px solid #b3c7e4;border-radius:14px;padding:16px;position:relative}
+.cq-wing-title{display:inline-flex;align-items:center;gap:8px;margin:0 0 10px 2px;font-size:11px;font-weight:800;letter-spacing:.6px;color:#1e3a5f}
+.cq-wing-title i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.cq-rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.cq-empty{background:rgba(255,255,255,.7);border:1px dashed #9db6d9;border-radius:12px;padding:18px;text-align:center;color:#64748b;font-size:12px}
+
+/* Pasillo / vestíbulo */
+.cq-hall{
+  background:#fff;margin:16px -16px;padding:12px 18px;
+  border-top:3px solid #b3c7e4;border-bottom:3px solid #b3c7e4;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;position:relative;
+}
+.cq-hall::after{
+  content:"";position:absolute;left:18px;right:18px;top:50%;height:0;
+  border-top:2px dashed #dbe6f6;z-index:0;pointer-events:none;
+}
+.cq-hall > *{position:relative;z-index:1;background:#fff;padding:0 6px}
+.cq-hall-name{font-size:11px;font-weight:900;color:#0b1f3a;letter-spacing:.8px;display:block}
+.cq-hall-sub{font-size:9px;font-weight:700;color:#64748b}
+.cq-valet{
+  width:26px;height:26px;border-radius:50%;background:#0b1f3a;color:#fff;border:2px solid #7dd3fc;
+  display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;flex-shrink:0;
+}
+.cq-services{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cq-pin{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:800;color:#1e3a5f}
+.cq-pin-dot{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;box-shadow:0 2px 6px rgba(11,31,58,.25)}
+.cq-info{background:#f1f6fd;border:1px solid #c3d4ec;color:#1e3a5f;font-size:10px;font-weight:700;padding:4px 9px;border-radius:8px}
+
+/* Consultorios */
+.cq-room{
+  background:#fff;border-radius:10px;border:2px solid #dc2626;padding:12px 14px;min-height:150px;
+  display:flex;flex-direction:column;justify-content:space-between;position:relative;
+  box-shadow:0 4px 12px rgba(220,38,38,.10);
+}
+.cq-room.is-on{border-color:#16a34a;box-shadow:0 4px 14px rgba(22,163,74,.16)}
+.cq-door{position:absolute;left:22px;width:34px;height:5px;background:#dc2626;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.cq-room.is-on .cq-door{background:#16a34a}
+.cq-room.door-bottom .cq-door{bottom:-4px;border-radius:0 0 4px 4px}
+.cq-room.door-top .cq-door{top:-4px;border-radius:4px 4px 0 0}
+.cq-room-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.cq-room-num{font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px;background:#e8f0fb;color:#1e3a5f;letter-spacing:.5px}
+.cq-room-piso{font-size:11px;color:#64748b;font-weight:600}
+.cq-room-name{font-size:15px;font-weight:800;margin:4px 0 6px;line-height:1.25;word-break:break-word;color:#dc2626}
+.cq-room.is-on .cq-room-name{color:#15803d}
+.cq-chip{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:700;background:#fee2e2;color:#b91c1c}
+.cq-chip i{width:6px;height:6px;border-radius:50%;background:#ef4444;display:inline-block}
+.cq-room.is-on .cq-chip{background:#dcfce7;color:#15803d}
+.cq-room.is-on .cq-chip i{background:#16a34a}
+.cq-room-foot{padding-top:8px;border-top:1px dashed #cbd5e1;margin-top:8px;display:flex;align-items:center}
+.cq-doc{display:flex;align-items:center;gap:8px;width:100%}
+.cq-doc-info{display:flex;flex-direction:column;min-width:0;flex:1}
+.cq-doc-name{font-size:12px;font-weight:700;color:#0b1f3a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cq-doc-sub{font-size:11px;color:#16a34a;font-weight:600}
+.cq-free{font-size:11px;color:#94a3b8;font-style:italic}
+
+/* Columna lateral (estacionamientos) */
+.cq-side{display:flex;flex-direction:column;gap:10px}
+.cq-park{border-radius:14px;padding:12px 14px;color:#fff;display:flex;align-items:center;gap:10px}
+.cq-park-icon{width:34px;height:34px;border-radius:50%;background:#fff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.cq-park-name{font-size:14px;font-weight:900;display:block;letter-spacing:.3px}
+.cq-park-sub{font-size:10px;font-weight:600;opacity:.95}
+.cq-tag{background:#bae6fd;color:#0b3a5f;font-size:10px;font-weight:800;text-align:center;padding:3px 8px;border-radius:4px;letter-spacing:.3px}
+.cq-tower{
+  flex:1;border-radius:14px;padding:16px 12px;background:linear-gradient(180deg,#38bdf8 0%,#0ea5e9 100%);
+  color:#06304f;display:flex;flex-direction:column;justify-content:space-between;gap:12px;
+  border:2px solid #0284c7;box-shadow:0 6px 18px rgba(14,165,233,.3);
+}
+.cq-tower h5{margin:0;text-align:center;font-size:17px;font-weight:900;color:#06304f}
+.cq-tower-box{background:rgba(255,255,255,.88);border-radius:10px;padding:9px 10px}
+.cq-tower-box b{display:block;font-size:10px;font-weight:900;color:#0369a1;text-transform:uppercase;margin-bottom:3px}
+.cq-tower-box p{margin:0;font-size:11px;font-weight:700;line-height:1.3;color:#06304f}
+.cq-tower-foot{display:flex;justify-content:center;align-items:center;gap:8px;border-top:1px dashed rgba(6,48,79,.35);padding-top:10px}
+
+/* Zonas inferiores */
+.cq-bottom{margin-top:16px;padding-top:14px;border-top:2px dashed #9db6d9;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.cq-zone{border-radius:14px;padding:14px 16px;color:#fff;display:flex;align-items:center;gap:14px}
+.cq-zone-icon{width:40px;height:40px;border-radius:50%;background:#fff;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.cq-zone-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cq-zone-tag{background:rgba(255,255,255,.25);font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px}
+
+.cq-roadfoot{margin-top:14px;padding-top:10px;border-top:2px dashed rgba(255,255,255,.35);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:#9db6d9;font-size:10px;font-weight:700}
+.cq-crosswalk{display:inline-block;width:28px;height:10px;border-radius:2px;background-image:repeating-linear-gradient(90deg,#fff 0,#fff 4px,transparent 4px,transparent 8px)}
+
+@media (max-width:900px){
+  .cq-layout{grid-template-columns:1fr}
+  .cq-side{flex-direction:row;flex-wrap:wrap}
+  .cq-side > *{flex:1 1 200px}
+  .cq-hall{margin-left:-16px;margin-right:-16px}
+}
+`;
+
+/* ============================================================
+   UTILIDADES
+   ============================================================ */
 function fechaLocalISO(fecha) {
   const anio = fecha.getFullYear();
   const mes = String(fecha.getMonth() + 1).padStart(2, "0");
@@ -76,6 +209,9 @@ function AvatarDoctor({ doctor }) {
   );
 }
 
+/* ============================================================
+   COMPONENTE PRINCIPAL
+   ============================================================ */
 export default function HistorialSesionesDoctores() {
   const [filtros, setFiltros] = useState({
     desde: inicioDeMes(),
@@ -88,6 +224,7 @@ export default function HistorialSesionesDoctores() {
   const [doctores, setDoctores] = useState([]);
   const [consultoriosCatalogo, setConsultoriosCatalogo] = useState([]);
   const [sesiones, setSesiones] = useState([]);
+  const [sesionesActivas, setSesionesActivas] = useState([]);
   const [estadisticas, setEstadisticas] = useState({
     total: 0,
     activas: 0,
@@ -97,7 +234,16 @@ export default function HistorialSesionesDoctores() {
   const [meta, setMeta] = useState({ current_page: 1, last_page: 1, per_page: 50, total: 0 });
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
+  const [habitaciones, setHabitaciones] = useState([]);
+const [ocupaciones, setOcupaciones] = useState([]);
+const [actualizando, setActualizando] = useState(false);
+const [ultimaActualizacion, setUltimaActualizacion] = useState(null);
+const [modalCitas, setModalCitas] = useState(false);
+const [aviso, setAviso] = useState("");
+const [recarga, setRecarga] = useState(0);
+const idsPrevios = useRef(null);
 
+  // Catálogos (doctores y consultorios)
   useEffect(() => {
     axios
       .get(`${API_URL}/doctores-completo`)
@@ -121,6 +267,76 @@ export default function HistorialSesionesDoctores() {
       .catch(() => setConsultoriosCatalogo([]));
   }, []);
 
+  // Sesiones activas para el croquis (sin filtro de fechas ni paginación).
+  // Usa GET /sesiones-doctores/activas y, si la ruta aún no existe,
+  // cae al listado normal filtrando las activas. Se refresca cada 30 s.
+const listaDe = (res, ...claves) => {
+  const d = res?.data;
+  if (Array.isArray(d)) return d;
+  for (const k of claves) if (Array.isArray(d?.[k])) return d[k];
+  return [];
+};
+
+const refrescarCroquis = useCallback(async () => {
+  setActualizando(true);
+  const [rActivas, rHab, rOcup] = await Promise.allSettled([
+    axios.get(`${API_URL}/sesiones-doctores/activas`),
+    axios.get(`${API_URL}/habitaciones`),
+    axios.get(`${API_URL}/hospitalizaciones/activas`),
+  ]);
+
+  // Sesiones activas (con fallback al listado normal)
+  let activas = null;
+  if (rActivas.status === "fulfilled") {
+    activas = rActivas.value.data?.sesiones || [];
+  } else {
+    try {
+      const r = await axios.get(`${API_URL}/sesiones-doctores`, { params: { per_page: 100 } });
+      activas = (r.data?.sesiones || []).filter((s) => s.estado === "activa");
+    } catch {
+      /* si falla todo, se conserva lo que ya había en pantalla */
+    }
+  }
+
+  if (activas) {
+    // Detectar doctores que acaban de iniciar sesión
+    if (idsPrevios.current) {
+      const nuevas = activas.filter((s) => !idsPrevios.current.has(s.id));
+      if (nuevas.length) {
+        setAviso(`${nuevas.map((s) => s.doctor?.nombre || "Un doctor").join(", ")} inició sesión`);
+      }
+    }
+    idsPrevios.current = new Set(activas.map((s) => s.id));
+    setSesionesActivas(activas);
+  }
+
+  if (rHab.status === "fulfilled") setHabitaciones(listaDe(rHab.value, "data", "habitaciones"));
+  if (rOcup.status === "fulfilled") setOcupaciones(listaDe(rOcup.value, "data"));
+
+  setUltimaActualizacion(new Date());
+  setActualizando(false);
+}, []);
+
+useEffect(() => {
+  refrescarCroquis();
+  const intervalo = setInterval(refrescarCroquis, 15000);
+  const alVolver = () => {
+    if (document.visibilityState === "visible") refrescarCroquis();
+  };
+  document.addEventListener("visibilitychange", alVolver);
+  return () => {
+    clearInterval(intervalo);
+    document.removeEventListener("visibilitychange", alVolver);
+  };
+}, [refrescarCroquis]);
+
+useEffect(() => {
+  if (!aviso) return;
+  const t = setTimeout(() => setAviso(""), 6000);
+  return () => clearTimeout(t);
+}, [aviso]);
+
+  // Historial (tabla)
   useEffect(() => {
     const controlador = new AbortController();
 
@@ -190,6 +406,8 @@ export default function HistorialSesionesDoctores() {
     day: "numeric",
   });
 
+  /* ---------- Datos del croquis ---------- */
+
   // Unificar catálogo de consultorios y consultorios presentes en sesiones
   const mapaConsultorios = new Map();
 
@@ -203,7 +421,7 @@ export default function HistorialSesionesDoctores() {
     });
   });
 
-  sesiones.forEach((s) => {
+  [...sesionesActivas, ...sesiones].forEach((s) => {
     (s.doctor?.consultorios || []).forEach((c) => {
       if (c && c.id && !mapaConsultorios.has(String(c.id))) {
         mapaConsultorios.set(String(c.id), {
@@ -216,17 +434,19 @@ export default function HistorialSesionesDoctores() {
     });
   });
 
-  const todosLosConsultorios = Array.from(mapaConsultorios.values());
+  const todosLosConsultorios = Array.from(mapaConsultorios.values()).sort((a, b) =>
+    String(a.numero ?? a.id).localeCompare(String(b.numero ?? b.id), "es", { numeric: true })
+  );
 
   const consultoriosConEstado = todosLosConsultorios.map((c) => {
-    const sesionActiva = sesiones.find((s) => {
-      if (s.estado !== "activa") return false;
+    const sesionActiva = sesionesActivas.find((s) => {
       const matchId = (s.doctor?.consultorios || []).some(
-        (dc) => String(dc.id) === String(c.id) || dc.nombre === c.nombre
+        (dc) => String(dc.id) === String(c.id) || (dc.nombre && dc.nombre === c.nombre)
       );
       const matchNombre =
         s.doctor?.consultorio_nombre &&
-        s.doctor.consultorio_nombre.toLowerCase().includes(c.nombre.toLowerCase());
+        c.nombre &&
+        s.doctor.consultorio_nombre.toLowerCase().includes(String(c.nombre).toLowerCase());
       return matchId || matchNombre;
     });
 
@@ -244,146 +464,45 @@ export default function HistorialSesionesDoctores() {
   const consultoriosNorte = consultoriosConEstado.slice(0, mitadConsultorios);
   const consultoriosSur = consultoriosConEstado.slice(mitadConsultorios);
 
-  const renderConsultorioRoom = (c, posicionPuerta = "bottom") => {
+  const renderConsultorioRoom = (c, puerta = "bottom") => {
     const { estaActivo, sesionActiva } = c;
+
     return (
       <div
         key={c.id}
-        style={{
-          backgroundColor: "#ffffff",
-          borderRadius: "12px",
-          border: `2px solid ${estaActivo ? "#16a34a" : "#dc2626"}`,
-          boxShadow: estaActivo
-            ? "0 4px 14px rgba(22, 163, 74, 0.16)"
-            : "0 4px 14px rgba(220, 38, 38, 0.12)",
-          padding: "14px 16px",
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          position: "relative",
-          minHeight: "155px",
-        }}
+        className={`cq-room ${estaActivo ? "is-on" : "is-off"} door-${puerta}`}
       >
-        {/* Puerta arquitectónica hacia el pasillo */}
-        <div
-          style={{
-            position: "absolute",
-            ...(posicionPuerta === "bottom" ? { bottom: -2 } : { top: -2 }),
-            left: "24px",
-            width: "34px",
-            height: "4px",
-            backgroundColor: estaActivo ? "#16a34a" : "#dc2626",
-            borderRadius: posicionPuerta === "bottom" ? "0 0 4px 4px" : "4px 4px 0 0",
-            boxShadow: "0 1px 3px rgba(0,0,0,0.3)",
-          }}
-          title="Acceso / Puerta"
-        />
+        <span className="cq-door" title="Acceso / Puerta" />
 
         <div>
-          {/* Header del cuarto */}
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: "8px",
-            }}
-          >
-            <span
-              style={{
-                fontSize: "11px",
-                fontWeight: 800,
-                padding: "2px 8px",
-                borderRadius: "6px",
-                backgroundColor: "#f1f5f9",
-                color: "#334155",
-                letterSpacing: "0.5px",
-              }}
-            >
+          <div className="cq-room-head">
+            <span className="cq-room-num">
               {c.numero ? `CONS. ${c.numero}` : `CONS. ${c.id}`}
             </span>
-            <span style={{ fontSize: "11px", color: "#64748b", fontWeight: 600 }}>
-              {c.piso ? `Piso ${c.piso}` : "Nivel 1"}
-            </span>
+            <span className="cq-room-piso">{c.piso ? `Piso ${c.piso}` : "Nivel 1"}</span>
           </div>
 
-          {/* NOMBRE DEL CONSULTORIO (PINTE DE ROJO SI ESTÁ VACÍO Y VERDE SI ESTÁ ACTIVA) */}
-          <h4
-            style={{
-              color: estaActivo ? "#15803d" : "#dc2626",
-              fontSize: "15px",
-              fontWeight: 800,
-              margin: "6px 0 6px 0",
-              wordBreak: "break-word",
-              lineHeight: 1.25,
-            }}
-          >
-            {c.nombre}
-          </h4>
+          <h4 className="cq-room-name">{c.nombre}</h4>
 
-          {/* Badge de Estado */}
-          <span
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "5px",
-              padding: "2px 8px",
-              borderRadius: "12px",
-              fontSize: "11px",
-              fontWeight: 700,
-              backgroundColor: estaActivo ? "#dcfce7" : "#fee2e2",
-              color: estaActivo ? "#15803d" : "#b91c1c",
-              marginBottom: "8px",
-            }}
-          >
-            <span
-              style={{
-                width: 6,
-                height: 6,
-                borderRadius: "50%",
-                backgroundColor: estaActivo ? "#16a34a" : "#ef4444",
-              }}
-            />
+          <span className="cq-chip">
+            <i />
             {estaActivo ? "Activa" : "Vacía"}
           </span>
         </div>
 
-        {/* Detalle del Doctor o Estado */}
-        <div
-          style={{
-            paddingTop: "8px",
-            borderTop: "1px dashed #e2e8f0",
-            display: "flex",
-            alignItems: "center",
-            marginTop: "6px",
-          }}
-        >
+        <div className="cq-room-foot">
           {estaActivo ? (
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", width: "100%" }}>
+            <div className="cq-doc">
               <AvatarDoctor doctor={sesionActiva.doctor} />
-              <div style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
-                <span
-                  style={{
-                    fontSize: "12px",
-                    fontWeight: 700,
-                    color: "#1e293b",
-                    whiteSpace: "nowrap",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                  }}
-                  title={sesionActiva.doctor?.nombre}
-                >
+              <div className="cq-doc-info">
+                <span className="cq-doc-name" title={sesionActiva.doctor?.nombre}>
                   {sesionActiva.doctor?.nombre}
                 </span>
-                <span style={{ fontSize: "11px", color: "#16a34a", fontWeight: 600 }}>
-                  En sesión
-                </span>
+                <span className="cq-doc-sub">En sesión</span>
               </div>
             </div>
           ) : (
-            <span style={{ fontSize: "11px", color: "#94a3b8", fontStyle: "italic" }}>
-              Disponible · Sin médico
-            </span>
+            <span className="cq-free">Disponible · Sin médico</span>
           )}
         </div>
       </div>
@@ -601,17 +720,21 @@ export default function HistorialSesionesDoctores() {
                 />
               </div>
 
-              {/* CROQUIS DE CONSULTORIOS */}
+              {/* ============================================================
+                  CROQUIS DE CONSULTORIOS (plano de piso)
+                  ============================================================ */}
+              <style>{estilosCroquis}</style>
+
               <div style={{ margin: "36px 0 10px", borderTop: "2px dashed #e2e8f0", paddingTop: "26px" }}>
                 <div className="card-header-flex" style={{ flexWrap: "wrap", gap: "12px", marginBottom: "16px" }}>
                   <div>
                     <div className="header-badge" style={{ marginBottom: "6px" }}>
                       <MeetingRoomRoundedIcon fontSize="small" />
-                      <span>Plano Clínico en Tiempo Real</span>
+                      <span>Plano clínico en tiempo real</span>
                     </div>
                     <h3>Croquis de Consultorios</h3>
                     <p className="card-subtext">
-                      Distribución física de consultorios: Nombre en verde (Activa) · Nombre en rojo (Vacía)
+                      Nombre en verde: consultorio activo · Nombre en rojo: vacío · Se actualiza cada 30 s
                     </p>
                   </div>
 
@@ -648,703 +771,258 @@ export default function HistorialSesionesDoctores() {
                       <span style={{ width: 8, height: 8, borderRadius: "50%", backgroundColor: "#ef4444" }} />
                       Vacías: {conteoVacios}
                     </span>
+                     <button type="button" className="session-input" onClick={() => setModalCitas(true)}
+    style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 700 }}>
+    <EventNoteRoundedIcon fontSize="small" /> Citas de hoy
+  </button>
+
+  <button type="button" className="session-input" disabled={actualizando}
+    onClick={() => { refrescarCroquis(); setRecarga((n) => n + 1); }}
+    style={{ cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 700 }}>
+    {actualizando ? <CircularProgress size={14} /> : <RefreshRoundedIcon fontSize="small" />}
+    Actualizar
+  </button>
                   </div>
                 </div>
 
-                {/* CONTENEDOR DEL CROQUIS (CAMPUS FLOOR PLAN / WAYFINDING MAP) */}
-                <div
-                  style={{
-                    backgroundColor: "#3a3734",
-                    borderRadius: "22px",
-                    padding: "16px",
-                    boxShadow: "0 12px 36px rgba(0,0,0,0.18)",
-                    position: "relative",
-                    border: "3px solid #292524",
-                    overflow: "hidden",
-                  }}
-                >
-                  {/* Franja superior de calle perimetral y accesos */}
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      padding: "6px 12px 12px",
-                      borderBottom: "2px dashed rgba(255,255,255,0.4)",
-                      marginBottom: "14px",
-                      color: "#f8fafc",
-                      fontSize: "11px",
-                      fontWeight: 700,
-                      letterSpacing: "0.5px",
-                    }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                      <span
-                        style={{
-                          backgroundColor: "#475569",
-                          color: "#ffffff",
-                          padding: "3px 8px",
-                          borderRadius: "6px",
-                          border: "1px solid #64748b",
-                          fontSize: "10px",
-                        }}
-                      >
-                        [ 1 ]
-                      </span>
-                      <span>ENTRADA PRINCIPAL NORTE ➔</span>
+                <div className="cq-card">
+                  {/* Título del plano */}
+                  <div className="cq-top">
+                    <div className="cq-floor">
+                      <div>
+                        <div className="cq-floor-title">
+                          1<sup>ER</sup> PISO
+                        </div>
+                        <span className="cq-street">Plano de consultorios</span>
+                      </div>
                     </div>
 
-                    <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "#e2e8f0" }}>
-                      <NavigationRoundedIcon style={{ fontSize: "16px", color: "#38bdf8" }} />
-                      <span>NORTE ⬆</span>
-                    </div>
-
-                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                      <span style={{ color: "#cbd5e1", fontSize: "10px" }}>CIRCULACIÓN 20 KM/H</span>
-                      <span
-                        style={{
-                          backgroundColor: "#475569",
-                          color: "#ffffff",
-                          padding: "3px 8px",
-                          borderRadius: "6px",
-                          border: "1px solid #64748b",
-                          fontSize: "10px",
-                        }}
-                      >
-                        [ 2 ]
-                      </span>
+                    <div className="cq-compass">
+                      <NavigationRoundedIcon style={{ fontSize: 22 }} />
+                      <span>N</span>
                     </div>
                   </div>
 
-                  {/* PLANO INTERIOR DEL CAMPUS (BASE ARQUITECTÓNICA BEIGE / TAUPE) */}
-                  <div
-                    style={{
-                      backgroundColor: "#e7e0d3",
-                      borderRadius: "16px",
-                      padding: "20px",
-                      border: "2px solid #cfc5b4",
-                      position: "relative",
-                    }}
-                  >
-                    {/* Encabezado del Directorio y Zona Verde Superior */}
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "flex-start",
-                        gap: "16px",
-                        marginBottom: "18px",
-                        flexWrap: "wrap",
-                      }}
-                    >
-                      <div>
-                        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
-                          <span
-                            style={{
-                              backgroundColor: "#1e293b",
-                              color: "#ffffff",
-                              fontSize: "10px",
-                              fontWeight: 800,
-                              padding: "2px 8px",
-                              borderRadius: "4px",
-                              letterSpacing: "1px",
-                            }}
-                          >
-                            HOSPITAL MAP
-                          </span>
-                          <span style={{ fontSize: "11px", fontWeight: 700, color: "#57534e" }}>
-                            NIVEL 1 · PISO PRINCIPAL
-                          </span>
+                  {/* Calle perimetral */}
+                  <div className="cq-road">
+                    <div className="cq-ground">
+                      {/* Entradas superiores */}
+                      <div className="cq-entry-row">
+                        <div className="cq-entry">
+                          <span className="cq-access">1</span>
+                          <span>ENTRADA PRINCIPAL ➔</span>
                         </div>
-                        <h4
-                          style={{
-                            fontSize: "18px",
-                            fontWeight: 900,
-                            color: "#292524",
-                            margin: 0,
-                            letterSpacing: "-0.3px",
-                          }}
-                        >
-                          Directorio de Consultorios y Pabellones
-                        </h4>
-                        <span style={{ fontSize: "12px", color: "#78716c" }}>
-                          Corredor central con acceso directo a consultorios médicos
-                        </span>
-                      </div>
-
-                      {/* Zona Verde (Estacionamiento Norte en la foto) */}
-                      <div
-                        style={{
-                          backgroundColor: "#5fb82b",
-                          borderRadius: "14px",
-                          padding: "10px 16px",
-                          color: "#ffffff",
-                          boxShadow: "0 4px 12px rgba(95, 184, 43, 0.35)",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "12px",
-                          minWidth: "210px",
-                        }}
-                      >
-                        <div
-                          style={{
-                            width: "36px",
-                            height: "36px",
-                            borderRadius: "50%",
-                            backgroundColor: "#ffffff",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            color: "#5fb82b",
-                          }}
-                        >
-                          <DirectionsCarRoundedIcon fontSize="small" />
-                        </div>
-                        <div>
-                          <span style={{ fontSize: "15px", fontWeight: 900, letterSpacing: "0.5px", display: "block" }}>
-                            Verde
-                          </span>
-                          <span style={{ fontSize: "10px", opacity: 0.95, fontWeight: 600 }}>
-                            Estacionamiento General
-                          </span>
+                        <div className="cq-entry">
+                          <span>ENTRADA ESTACIONAMIENTO</span>
+                          <span className="cq-access">2</span>
                         </div>
                       </div>
-                    </div>
 
-                    {/* Camino del Jardín (Conector amarillo entre Verde y Centro) */}
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "flex-end",
-                        marginBottom: "16px",
-                      }}
-                    >
-                      <div
-                        style={{
-                          backgroundColor: "#fde047",
-                          color: "#854d0e",
-                          fontSize: "10px",
-                          fontWeight: 800,
-                          padding: "3px 12px",
-                          borderRadius: "4px",
-                          letterSpacing: "0.5px",
-                          boxShadow: "0 1px 4px rgba(0,0,0,0.08)",
-                        }}
-                      >
-                        ━━━ Camino del Jardín / Acceso Norte ━━━
-                      </div>
-                    </div>
-
-                    {/* CUERPO CENTRAL: PABELLONES MÉDICOS + ZONA AMARILLA LATERAL */}
-                    <div className="hospital-map-body">
-                      {/* SECTOR DE CONSULTORIOS Y CORREDOR CENTRAL */}
-                      <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                        {/* ALA NORTE */}
-                        <div>
-                          <div
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: "8px",
-                              marginBottom: "10px",
-                              paddingLeft: "6px",
-                            }}
-                          >
-                            <span
-                              style={{
-                                width: 10,
-                                height: 10,
-                                backgroundColor: "#0284c7",
-                                borderRadius: "2px",
-                                display: "inline-block",
-                              }}
-                            />
-                            <span
-                              style={{
-                                fontSize: "11px",
-                                fontWeight: 800,
-                                color: "#44403c",
-                                letterSpacing: "0.5px",
-                              }}
-                            >
-                              PABELLÓN NORTE · CONSULTAS Y ESPECIALIDADES
-                            </span>
+                      <div className="cq-layout">
+                        {/* EDIFICIO */}
+                        <div className="cq-building">
+                          {/* Ala norte */}
+                          <div className="cq-wing-title">
+                            <i style={{ backgroundColor: "#2563eb" }} />
+                            PABELLÓN NORTE · CONSULTAS Y ESPECIALIDADES
                           </div>
 
                           {consultoriosNorte.length === 0 ? (
-                            <div
-                              style={{
-                                backgroundColor: "rgba(255,255,255,0.6)",
-                                border: "1px dashed #cbd5e1",
-                                borderRadius: "12px",
-                                padding: "20px",
-                                textAlign: "center",
-                                color: "#94a3b8",
-                                fontSize: "12px",
-                              }}
-                            >
-                              Sin consultorios en este sector
-                            </div>
+                            <div className="cq-empty">Sin consultorios en este sector</div>
                           ) : (
-                            <div
-                              style={{
-                                display: "grid",
-                                gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
-                                gap: "14px",
-                              }}
-                            >
+                            <div className="cq-rooms">
                               {consultoriosNorte.map((c) => renderConsultorioRoom(c, "bottom"))}
                             </div>
                           )}
-                        </div>
 
-                        {/* VESTÍBULO PRINCIPAL / CORREDOR CENTRAL (Hall blanco como en la foto) */}
-                        <div
-                          style={{
-                            backgroundColor: "#ffffff",
-                            border: "2px solid #cbd5e1",
-                            borderRadius: "14px",
-                            padding: "12px 18px",
-                            boxShadow: "0 4px 14px rgba(0,0,0,0.06)",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "space-between",
-                            gap: "12px",
-                            flexWrap: "wrap",
-                            position: "relative",
-                          }}
-                        >
-                          {/* Marcador Valet / Acceso Central */}
-                          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                            <div
-                              style={{
-                                width: "26px",
-                                height: "26px",
-                                borderRadius: "50%",
-                                backgroundColor: "#dc2626",
-                                color: "#ffffff",
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                fontWeight: 900,
-                                fontSize: "12px",
-                                boxShadow: "0 2px 6px rgba(220,38,38,0.3)",
-                              }}
-                              title="Valet / Acceso Principal"
-                            >
-                              V
+                          {/* Vestíbulo / pasillo central */}
+                          <div className="cq-hall">
+                            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                              <span className="cq-valet" title="Valet / Acceso principal">
+                                V
+                              </span>
+                              <div>
+                                <span className="cq-hall-name">VESTÍBULO PRINCIPAL</span>
+                                <span className="cq-hall-sub">CORREDOR CENTRAL · DISTRIBUIDOR CLÍNICO</span>
+                              </div>
                             </div>
-                            <div>
-                              <span
-                                style={{
-                                  fontSize: "11px",
-                                  fontWeight: 900,
-                                  color: "#1e293b",
-                                  letterSpacing: "0.8px",
-                                  display: "block",
-                                }}
-                              >
-                                VESTÍBULO PRINCIPAL
+
+                            <div className="cq-services">
+                              <span className="cq-pin">
+                                <span className="cq-pin-dot" style={{ backgroundColor: "#0ea5e9" }}>
+                                  <ElevatorRoundedIcon style={{ fontSize: 14 }} />
+                                </span>
+                                ASCENSOR
                               </span>
-                              <span style={{ fontSize: "9px", color: "#64748b", fontWeight: 700 }}>
-                                CORREDOR CENTRAL · DISTRIBUIDOR CLÍNICO
+                              <span className="cq-pin">
+                                <span className="cq-pin-dot" style={{ backgroundColor: "#6366f1" }}>
+                                  <ElevatorRoundedIcon style={{ fontSize: 14 }} />
+                                </span>
+                                ASCENSOR
                               </span>
+                              <span className="cq-info">Módulo de información</span>
                             </div>
                           </div>
 
-                          {/* Ascensores y servicios en el pasillo central */}
-                          <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-                            {/* Ascensor Turquesa con Estrella */}
-                            <div
-                              style={{
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: "5px",
-                                backgroundColor: "#06b6d4",
-                                color: "#ffffff",
-                                fontSize: "10px",
-                                fontWeight: 800,
-                                padding: "4px 10px",
-                                borderRadius: "16px",
-                                boxShadow: "0 2px 6px rgba(6,182,212,0.3)",
-                              }}
-                            >
-                              <ElevatorRoundedIcon style={{ fontSize: "14px" }} />
-                              <span>ASCENSOR ★</span>
-                            </div>
-
-                            {/* Ascensor Magenta con Triángulo */}
-                            <div
-                              style={{
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: "5px",
-                                backgroundColor: "#db2777",
-                                color: "#ffffff",
-                                fontSize: "10px",
-                                fontWeight: 800,
-                                padding: "4px 10px",
-                                borderRadius: "16px",
-                                boxShadow: "0 2px 6px rgba(219,39,119,0.3)",
-                              }}
-                            >
-                              <ElevatorRoundedIcon style={{ fontSize: "14px" }} />
-                              <span>ASCENSOR ▲</span>
-                            </div>
-
-                            {/* Inscripción y Caja */}
-                            <div
-                              style={{
-                                backgroundColor: "#f8fafc",
-                                border: "1px solid #e2e8f0",
-                                color: "#475569",
-                                fontSize: "10px",
-                                fontWeight: 700,
-                                padding: "4px 8px",
-                                borderRadius: "8px",
-                              }}
-                            >
-                              Módulo de Información
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* ALA SUR */}
-                        <div>
-                          <div
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: "8px",
-                              marginBottom: "10px",
-                              paddingLeft: "6px",
-                            }}
-                          >
-                            <span
-                              style={{
-                                width: 10,
-                                height: 10,
-                                backgroundColor: "#6366f1",
-                                borderRadius: "2px",
-                                display: "inline-block",
-                              }}
-                            />
-                            <span
-                              style={{
-                                fontSize: "11px",
-                                fontWeight: 800,
-                                color: "#44403c",
-                                letterSpacing: "0.5px",
-                              }}
-                            >
-                              PABELLÓN SUR · CONSULTORIOS GENERALES
-                            </span>
+                          {/* Ala sur */}
+                          <div className="cq-wing-title">
+                            <i style={{ backgroundColor: "#6366f1" }} />
+                            PABELLÓN SUR · CONSULTORIOS GENERALES
                           </div>
 
                           {consultoriosSur.length === 0 ? (
-                            <div
-                              style={{
-                                backgroundColor: "rgba(255,255,255,0.6)",
-                                border: "1px dashed #cbd5e1",
-                                borderRadius: "12px",
-                                padding: "20px",
-                                textAlign: "center",
-                                color: "#94a3b8",
-                                fontSize: "12px",
-                              }}
-                            >
+                            <div className="cq-empty">
                               {consultoriosNorte.length === 0
                                 ? "No se encontraron consultorios registrados."
-                                : "Todos los consultorios ubicados en Pabellón Norte."}
+                                : "Todos los consultorios están ubicados en el Pabellón Norte."}
                             </div>
                           ) : (
-                            <div
-                              style={{
-                                display: "grid",
-                                gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
-                                gap: "14px",
-                              }}
-                            >
+                            <div className="cq-rooms">
                               {consultoriosSur.map((c) => renderConsultorioRoom(c, "top"))}
                             </div>
                           )}
-                        </div>
-                      </div>
-
-                      {/* ZONA AMARILLA (COLUMNA DERECHA, IDÉNTICA A LA FOTO) */}
-                      <div
-                        style={{
-                          backgroundColor: "#f6b51e",
-                          borderRadius: "16px",
-                          padding: "18px 14px",
-                          color: "#713f12",
-                          boxShadow: "0 6px 18px rgba(246, 181, 30, 0.35)",
-                          display: "flex",
-                          flexDirection: "column",
-                          justifyContent: "space-between",
-                          border: "2px solid #eab308",
-                        }}
-                      >
-                        <div>
-                          <div
-                            style={{
-                              width: "44px",
-                              height: "44px",
-                              borderRadius: "50%",
-                              backgroundColor: "#ffffff",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              color: "#d97706",
-                              margin: "0 auto 12px auto",
-                              boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
-                            }}
-                          >
-                            <DirectionsCarRoundedIcon fontSize="medium" />
-                          </div>
-
-                          <h5
-                            style={{
-                              fontSize: "18px",
-                              fontWeight: 900,
-                              textAlign: "center",
-                              margin: "0 0 6px 0",
-                              color: "#78350f",
-                              letterSpacing: "0.5px",
-                            }}
-                          >
-                            Amarillo
-                          </h5>
-
-                          <div
-                            style={{
-                              backgroundColor: "rgba(255,255,255,0.85)",
-                              borderRadius: "10px",
-                              padding: "10px",
-                              marginBottom: "10px",
-                            }}
-                          >
-                            <span
+<CroquisHabitaciones habitaciones={habitaciones} ocupaciones={ocupaciones} />
+                          {/* Zonas inferiores */}
+                          <div className="cq-bottom">
+                            <div
+                              className="cq-zone"
                               style={{
-                                fontSize: "10px",
-                                fontWeight: 900,
-                                color: "#b45309",
-                                display: "block",
-                                textTransform: "uppercase",
-                                marginBottom: "4px",
+                                background: "linear-gradient(135deg,#1d4ed8,#2563eb)",
+                                boxShadow: "0 4px 14px rgba(37,99,235,.35)",
                               }}
                             >
-                              EMERGENCIA
-                            </span>
-                            <p
-                              style={{
-                                margin: 0,
-                                fontSize: "11px",
-                                fontWeight: 700,
-                                lineHeight: 1.3,
-                                color: "#451a03",
-                              }}
-                            >
-                              Estacionamiento en el primer piso
-                            </p>
-                          </div>
+                              <div className="cq-zone-icon" style={{ color: "#1d4ed8" }}>
+                                <DirectionsCarRoundedIcon fontSize="small" />
+                              </div>
+                              <div style={{ flex: 1 }}>
+                                <div className="cq-zone-row">
+                                  <span style={{ fontSize: 15, fontWeight: 900 }}>Pediatría</span>
+                                  <span className="cq-access" style={{ minWidth: 20, height: 20 }}>
+                                    4
+                                  </span>
+                                </div>
+                                <span style={{ fontSize: 11, fontWeight: 800, display: "block", marginTop: 2 }}>
+                                  CENTRO DE ATENCIÓN PEDIÁTRICA
+                                </span>
+                                <span style={{ fontSize: 10, opacity: 0.9 }}>Estacionamiento y guardería</span>
+                              </div>
+                            </div>
 
-                          <div
-                            style={{
-                              backgroundColor: "rgba(255,255,255,0.75)",
-                              borderRadius: "10px",
-                              padding: "10px",
-                            }}
-                          >
-                            <p
+                            <div
+                              className="cq-zone"
                               style={{
-                                margin: 0,
-                                fontSize: "10px",
-                                fontWeight: 700,
-                                lineHeight: 1.3,
-                                color: "#451a03",
+                                background: "linear-gradient(135deg,#0b1f3a,#173a68)",
+                                boxShadow: "0 4px 14px rgba(11,31,58,.4)",
                               }}
                             >
-                              Torre Quirúrgica y Consultas de Urgencias 24h
-                            </p>
+                              <div className="cq-zone-icon" style={{ color: "#0b1f3a" }}>
+                                <LocalHospitalRoundedIcon fontSize="small" />
+                              </div>
+                              <div style={{ flex: 1 }}>
+                                <div className="cq-zone-row">
+                                  <span style={{ fontSize: 13, fontWeight: 900 }}>ZONA DE BAJADAS</span>
+                                  <span
+                                    style={{
+                                      background: "#7dd3fc",
+                                      color: "#0b1f3a",
+                                      fontSize: 9,
+                                      fontWeight: 900,
+                                      padding: "2px 6px",
+                                      borderRadius: 4,
+                                    }}
+                                  >
+                                    URGENCIAS
+                                  </span>
+                                  <span className="cq-valet" style={{ width: 20, height: 20, fontSize: 10 }}>
+                                    V
+                                  </span>
+                                </div>
+                                <span style={{ fontSize: 11, fontWeight: 700, display: "block", marginTop: 2 }}>
+                                  Acceso prioritario de ambulancias y trauma
+                                </span>
+                                <span style={{ fontSize: 10, opacity: 0.9 }}>
+                                  Conexión directa con la Torre Quirúrgica
+                                </span>
+                              </div>
+                            </div>
                           </div>
                         </div>
 
-                        <div
-                          style={{
-                            marginTop: "16px",
-                            paddingTop: "12px",
-                            borderTop: "1px dashed rgba(113, 63, 18, 0.3)",
-                            textAlign: "center",
-                          }}
-                        >
-                          <span
+                        {/* COLUMNA LATERAL: ESTACIONAMIENTOS */}
+                        <div className="cq-side">
+                          <div
+                            className="cq-park"
                             style={{
-                              backgroundColor: "#78350f",
-                              color: "#fef3c7",
-                              fontSize: "10px",
-                              fontWeight: 800,
-                              padding: "3px 8px",
-                              borderRadius: "6px",
+                              background: "linear-gradient(135deg,#0891b2,#06b6d4)",
+                              boxShadow: "0 4px 12px rgba(8,145,178,.35)",
                             }}
                           >
-                            ACCESO 3
-                          </span>
+                            <div className="cq-park-icon" style={{ color: "#0891b2" }}>
+                              <DirectionsCarRoundedIcon fontSize="small" />
+                            </div>
+                            <div>
+                              <span className="cq-park-name">Norte</span>
+                              <span className="cq-park-sub">Estacionamiento general</span>
+                            </div>
+                          </div>
+
+                          <div className="cq-tag">━ Camino del Jardín ━</div>
+
+                          <div className="cq-tower">
+                            <div>
+                              <div
+                                style={{
+                                  width: 42,
+                                  height: 42,
+                                  borderRadius: "50%",
+                                  background: "#fff",
+                                  color: "#0284c7",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  margin: "0 auto 10px",
+                                  boxShadow: "0 2px 8px rgba(0,0,0,.12)",
+                                }}
+                              >
+                                <DirectionsCarRoundedIcon />
+                              </div>
+                              <h5>Emergencia</h5>
+
+                              <div className="cq-tower-box" style={{ marginTop: 10 }}>
+                                <b>Urgencias</b>
+                                <p>Estacionamiento en el primer piso</p>
+                              </div>
+
+                              <div className="cq-tower-box" style={{ marginTop: 8 }}>
+                                <p style={{ fontSize: 10 }}>Torre quirúrgica y consultas de urgencias 24 h</p>
+                              </div>
+                            </div>
+
+                            <div className="cq-tower-foot">
+                              <DirectionsBusRoundedIcon style={{ fontSize: 20 }} />
+                              <span className="cq-access">3</span>
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </div>
 
-                    {/* ZONAS INFERIORES: AZUL (PEDIÁTRICA) Y ROJA (BAJADAS DE EMERGENCIA) */}
-                    <div
-                      style={{
-                        marginTop: "20px",
-                        paddingTop: "16px",
-                        borderTop: "2px dashed #cfc5b4",
-                        display: "grid",
-                        gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-                        gap: "16px",
-                      }}
-                    >
-                      {/* Zona Azul: Centro de Atención Pediátrica */}
-                      <div
-                        style={{
-                          backgroundColor: "#0094e8",
-                          borderRadius: "14px",
-                          padding: "14px 16px",
-                          color: "#ffffff",
-                          boxShadow: "0 4px 14px rgba(0, 148, 232, 0.35)",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "14px",
-                        }}
-                      >
-                        <div
-                          style={{
-                            width: "40px",
-                            height: "40px",
-                            borderRadius: "50%",
-                            backgroundColor: "#ffffff",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            color: "#0094e8",
-                            flexShrink: 0,
-                          }}
-                        >
-                          <DirectionsCarRoundedIcon fontSize="small" />
-                        </div>
-                        <div style={{ flex: 1 }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                            <span style={{ fontSize: "16px", fontWeight: 900, letterSpacing: "0.5px" }}>Azul</span>
-                            <span
-                              style={{
-                                backgroundColor: "rgba(255,255,255,0.25)",
-                                fontSize: "9px",
-                                fontWeight: 800,
-                                padding: "2px 6px",
-                                borderRadius: "4px",
-                              }}
-                            >
-                              ACCESO 4
-                            </span>
-                          </div>
-                          <span style={{ fontSize: "11px", fontWeight: 800, display: "block", marginTop: "2px" }}>
-                            CENTRO DE ATENCIÓN PEDIÁTRICA
-                          </span>
-                          <span style={{ fontSize: "10px", opacity: 0.9 }}>
-                            Pediatric Care Center & Guardería
-                          </span>
-                        </div>
+                    {/* Pie de calle */}
+                    <div className="cq-roadfoot" style={{ position: "relative", zIndex: 1 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <span className="cq-crosswalk" />
+                        <span>PASO PEATONAL CLÍNICO</span>
                       </div>
-
-                      {/* Zona de Bajadas para Emergencia (Rojo con Cruz Médica) */}
-                      <div
-                        style={{
-                          backgroundColor: "#dc2626",
-                          borderRadius: "14px",
-                          padding: "14px 16px",
-                          color: "#ffffff",
-                          boxShadow: "0 4px 14px rgba(220, 38, 38, 0.35)",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "14px",
-                        }}
-                      >
-                        <div
-                          style={{
-                            width: "40px",
-                            height: "40px",
-                            borderRadius: "50%",
-                            backgroundColor: "#ffffff",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            color: "#dc2626",
-                            flexShrink: 0,
-                          }}
-                        >
-                          <LocalHospitalRoundedIcon fontSize="small" />
-                        </div>
-                        <div style={{ flex: 1 }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                            <span style={{ fontSize: "13px", fontWeight: 900, letterSpacing: "0.5px" }}>
-                              ZONA DE BAJADAS
-                            </span>
-                            <span
-                              style={{
-                                backgroundColor: "#ffffff",
-                                color: "#dc2626",
-                                fontSize: "9px",
-                                fontWeight: 900,
-                                padding: "2px 6px",
-                                borderRadius: "4px",
-                              }}
-                            >
-                              URGENCIAS
-                            </span>
-                          </div>
-                          <span style={{ fontSize: "11px", fontWeight: 700, display: "block", marginTop: "2px" }}>
-                            Acceso Prioritario de Ambulancias y Trauma
-                          </span>
-                          <span style={{ fontSize: "10px", opacity: 0.9 }}>
-                            Conexión directa con Torre Quirúrgica
-                          </span>
-                        </div>
-                      </div>
+                      <span>RUTA PERIMETRAL · CLÍNICA Y FARMACIA CLINICONNECT</span>
                     </div>
-                  </div>
-
-                  {/* Franja inferior de carretera perimetral */}
-                  <div
-                    style={{
-                      marginTop: "14px",
-                      paddingTop: "10px",
-                      borderTop: "2px dashed rgba(255,255,255,0.4)",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      color: "#94a3b8",
-                      fontSize: "10px",
-                      fontWeight: 700,
-                    }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                      <span
-                        style={{
-                          display: "inline-block",
-                          width: 28,
-                          height: 10,
-                          backgroundImage:
-                            "repeating-linear-gradient(90deg, #ffffff 0, #ffffff 4px, transparent 4px, transparent 8px)",
-                          borderRadius: "2px",
-                        }}
-                      />
-                      <span>PASO PEATONAL CLÍNICO</span>
-                    </div>
-
-                    <span>RUTA PERIMETRAL · CLÍNICA Y FARMACIA CLINICONNECT</span>
                   </div>
                 </div>
+                {aviso && <Alert severity="info" sx={{ mb: 1.5, borderRadius: "12px" }}>{aviso}</Alert>}
+{ultimaActualizacion && (
+  <p className="card-subtext" style={{ margin: "0 0 10px" }}>
+    Última actualización: {ultimaActualizacion.toLocaleTimeString("es-MX")}
+  </p>
+)}
               </div>
             </div>
 
@@ -1392,6 +1070,7 @@ export default function HistorialSesionesDoctores() {
           </div>
         </div>
       </div>
+      <CitasHoyModal abierto={modalCitas} onClose={() => setModalCitas(false)} />
     </div>
   );
 }
